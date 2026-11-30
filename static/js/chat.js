@@ -22,6 +22,7 @@ const PREGUNTAS_CONFLICTO = [
 ];
 
 let registroConflicto = null;
+let chatAsesor = null;
 
 const esperar = (milisegundos) => new Promise((resolver) => setTimeout(resolver, milisegundos));
 const bajarAlFinal = () => { registro.scrollTop = registro.scrollHeight; };
@@ -135,10 +136,8 @@ async function pedirAsesor() {
   }
 
   if (horario.disponible) {
-    agregarBurbuja("Estamos en horario de atención (lunes a viernes, 8:00 a.m. a 5:00 p.m.). Te estoy conectando con un asesor…");
-    await mostrarEscribiendo(1400);
-    agregarBurbuja(`Estás en la posición <span class="code">${horario.posicion}</span> de la fila. Tiempo estimado: ${horario.esperaMin} minutos.\nMientras esperas, cuéntame brevemente tu caso.`);
-    mostrarOpciones([["Prefiero dejar la solicitud", "formNormal"], ["Volver al menú", "inicio", "suave"]]);
+    agregarBurbuja("Estamos en horario de atención (lunes a viernes, 8:00 a.m. a 5:00 p.m.). Antes de pasarte con un asesor, déjame tus datos:");
+    mostrarFormularioAsesor();
   } else {
     agregarBurbuja("En este momento no hay asesores conectados. El horario administrativo es de lunes a viernes, de 8:00 a.m. a 5:00 p.m.\n\nDeja tu solicitud y te responderemos al correo en el siguiente día hábil. Si es una urgencia, usa el botón rojo de arriba.");
     mostrarFormulario(false);
@@ -189,6 +188,98 @@ function mostrarFormulario(esUrgente) {
 
   registro.appendChild(formulario);
   bajarAlFinal();
+}
+
+function mostrarFormularioAsesor() {
+  const formulario = document.createElement("form");
+  formulario.className = "f";
+  formulario.noValidate = true;
+  const sufijo = Date.now();
+  formulario.innerHTML = `
+    <label for="an${sufijo}">Nombre</label><input id="an${sufijo}" name="nombre">
+    <label for="ac${sufijo}">Correo</label><input id="ac${sufijo}" name="correo" type="email">
+    <label for="at${sufijo}">Tema</label>
+    <select id="at${sufijo}" name="tema"><option>Pagos y matrícula</option><option>Certificados</option><option>Plataformas</option><option>Admisiones</option><option>Otro</option></select>
+    <div class="err" role="alert"></div>
+    <button type="submit">Hablar con un asesor</button>`;
+
+  formulario.addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    const datos = Object.fromEntries(new FormData(formulario));
+    datos.simular = selectorHora.value;
+    const botonEnviar = formulario.querySelector("button");
+    const mensajeError = formulario.querySelector(".err");
+    botonEnviar.disabled = true;
+    mensajeError.textContent = "";
+    try {
+      const conversacion = await llamarApi("/api/conversacion", { method: "POST", body: JSON.stringify(datos) });
+      formulario.remove();
+      await mostrarEscribiendo(700);
+      agregarBurbuja(`Listo, ${escaparHtml(datos.nombre)}. Estás en la posición <span class="code">${conversacion.posicion}</span> de la fila (unos ${conversacion.esperaMin} minutos).\nMientras esperas, escribe tu caso abajo: el asesor lo verá apenas tome tu chat.`, "bot", "ticket");
+      entrarChatAsesor(conversacion.codigo);
+    } catch (error) {
+      mensajeError.textContent = error.message;
+      botonEnviar.disabled = false;
+    }
+  });
+
+  registro.appendChild(formulario);
+  mostrarOpciones([["Prefiero dejar la solicitud", "formNormal", "suave"]]);
+  bajarAlFinal();
+}
+
+function entrarChatAsesor(codigo) {
+  chatAsesor = { codigo, ultimoId: 0, temporizador: null, consultando: false };
+  document.getElementById("textoBanda").textContent = `Chat con asesor · ${codigo}`;
+  document.getElementById("bandaAsesor").hidden = false;
+  campoMensaje.placeholder = "Escribe tu mensaje al asesor…";
+  revisarChatAsesor();
+  chatAsesor.temporizador = setInterval(revisarChatAsesor, 3000);
+}
+
+function salirChatAsesor() {
+  if (!chatAsesor) return;
+  clearInterval(chatAsesor.temporizador);
+  chatAsesor = null;
+  document.getElementById("bandaAsesor").hidden = true;
+  campoMensaje.placeholder = "Escribe tu pregunta…";
+}
+
+async function revisarChatAsesor() {
+  if (!chatAsesor || chatAsesor.consultando) return;
+  const chatActual = chatAsesor;
+  chatActual.consultando = true;
+  try {
+    const datos = await llamarApi(`/api/conversacion/${encodeURIComponent(chatActual.codigo)}?desde=${chatActual.ultimoId}`);
+    if (chatAsesor !== chatActual) return;
+    datos.mensajes.forEach((mensaje) => {
+      chatActual.ultimoId = Math.max(chatActual.ultimoId, mensaje.id);
+      if (mensaje.autor === "asesor") {
+        agregarBurbuja(`<b>${escaparHtml(datos.asesor || "Asesor")}</b>${escaparHtml(mensaje.texto)}`, "bot", "asesor");
+      } else if (mensaje.autor === "sistema" && !mensaje.texto.includes("entró a la fila")) {
+        agregarBurbuja(escaparHtml(mensaje.texto), "bot", "sistema");
+      }
+    });
+    if (datos.estado === "Cerrada") {
+      salirChatAsesor();
+      mostrarOpciones([["Volver al menú", "inicio"]]);
+    }
+  } catch {
+    /* Se reintenta en el siguiente ciclo. */
+  } finally {
+    chatActual.consultando = false;
+  }
+}
+
+async function enviarAlAsesor(texto) {
+  try {
+    await llamarApi(`/api/conversacion/${encodeURIComponent(chatAsesor.codigo)}/mensajes`, {
+      method: "POST",
+      body: JSON.stringify({ texto }),
+    });
+  } catch (error) {
+    agregarBurbuja(escaparHtml(error.message), "bot", "alerta");
+  }
 }
 
 async function iniciarConflicto() {
@@ -272,6 +363,7 @@ document.getElementById("inputForm").addEventListener("submit", async (evento) =
   quitarOpciones();
   agregarBurbuja(escaparHtml(texto), "user");
 
+  if (chatAsesor) return enviarAlAsesor(texto);
   if (registroConflicto) return responderConflicto(texto);
 
   try {
@@ -286,6 +378,7 @@ document.getElementById("inputForm").addEventListener("submit", async (evento) =
 
 document.getElementById("sosBtn").addEventListener("click", () => {
   registroConflicto = null;
+  salirChatAsesor();
   quitarOpciones();
   agregarBurbuja("Tengo una urgencia", "user");
   irA("urgencias");
@@ -293,8 +386,15 @@ document.getElementById("sosBtn").addEventListener("click", () => {
 
 document.getElementById("homeBtn").addEventListener("click", () => {
   registroConflicto = null;
+  salirChatAsesor();
   quitarOpciones();
   irA("inicio");
+});
+
+document.getElementById("salirAsesor").addEventListener("click", () => {
+  salirChatAsesor();
+  agregarBurbuja("Saliste del chat con el asesor. Tu conversación queda guardada en el sistema.", "bot");
+  mostrarOpciones([["Volver al menú", "inicio"]]);
 });
 
 selectorHora.addEventListener("change", actualizarEstadoHorario);
