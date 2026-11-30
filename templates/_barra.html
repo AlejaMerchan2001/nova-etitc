@@ -1,0 +1,11 @@
+<header class="barra">
+  <a href="{{ url_for('verPanel') }}" class="marca">
+    <img src="{{ url_for('static', filename='img/nova.svg') }}" alt="">
+    <span>Nova <small>Panel de atención</small></span>
+  </a>
+  <nav>
+    <a href="/" target="_blank" rel="noopener">Abrir el chat ↗</a>
+    <span class="usuario">{{ session.admin }}</span>
+    <a href="{{ url_for('cerrarSesion') }}" class="salir">Salir</a>
+  </nav>
+</header>

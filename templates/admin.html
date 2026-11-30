@@ -3,36 +3,91 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Solicitudes ETITC</title>
+  <title>Panel Nova · ETITC</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/nova.svg') }}">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500&display=swap">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
 </head>
-<body>
-  <main class="admin">
-    <div class="eyebrow">Panel interno</div>
-    <h1>Solicitudes radicadas</h1>
-    <p class="lead">Las urgencias aparecen primero. <a href="/">Volver al chat</a></p>
+<body class="panel">
+  {% include "_barra.html" %}
 
-    {% if solicitudes %}
-    <div class="tabla">
-      <table>
-        <thead><tr><th>Radicado</th><th>Prioridad</th><th>Nombre</th><th>Correo</th><th>Documento</th><th>Tema</th><th>Mensaje</th><th>Fecha</th><th>Estado</th></tr></thead>
-        <tbody>
-        {% for solicitud in solicitudes %}
-          <tr>
-            <td class="code">{{ solicitud.radicado }}</td>
-            <td><span class="pill {{ 'alta' if solicitud.urgente else 'normal' }}">{{ 'Alta' if solicitud.urgente else 'Normal' }}</span></td>
-            <td>{{ solicitud.nombre }}</td><td>{{ solicitud.correo }}</td><td>{{ solicitud.documento }}</td>
-            <td>{{ solicitud.tema }}</td><td class="msgcol">{{ solicitud.mensaje }}</td>
-            <td class="code">{{ solicitud.fecha[:16].replace('T',' ') }}</td><td>{{ solicitud.estado }}</td>
-          </tr>
-        {% endfor %}
-        </tbody>
-      </table>
+  <main class="contenido">
+    <div class="eyebrow">Dashboard</div>
+    <h1>Atención al ciudadano</h1>
+    <p class="lead">Chats en vivo con estudiantes y solicitudes radicadas desde Nova. Se actualiza solo cada 10 segundos.</p>
+
+    <section class="kpis" aria-label="Resumen">
+      <div class="kpi destacado"><span class="valor" data-kpi="enEspera">{{ resumen.enEspera }}</span><span class="nombre">Chats en espera</span></div>
+      <div class="kpi"><span class="valor" data-kpi="enAtencion">{{ resumen.enAtencion }}</span><span class="nombre">Chats en atención</span></div>
+      <div class="kpi"><span class="valor" data-kpi="cerradasHoy">{{ resumen.cerradasHoy }}</span><span class="nombre">Chats cerrados hoy</span></div>
+      <div class="kpi"><span class="valor" data-kpi="pendientes">{{ resumen.pendientes }}</span><span class="nombre">Solicitudes abiertas</span></div>
+      <div class="kpi alerta"><span class="valor" data-kpi="urgentes">{{ resumen.urgentes }}</span><span class="nombre">Urgentes sin resolver</span></div>
+      <div class="kpi"><span class="valor" data-kpi="estudiantes">{{ resumen.estudiantes }}</span><span class="nombre">Estudiantes registrados</span></div>
+    </section>
+
+    <div class="rejilla">
+      <section class="bloque">
+        <div class="tituloBloque"><h2>Conversaciones</h2><span class="nota">Las que esperan van primero</span></div>
+        <div class="listaChats" id="listaChats">
+          {% for conversacion in conversaciones %}
+            <a class="chatFila" href="{{ url_for('verConversacion', codigo=conversacion.codigo) }}">
+              <span class="estado {{ conversacion.estado|claseEstado }}">{{ conversacion.estado }}</span>
+              <span class="quien"><b>{{ conversacion.estudiante }}</b><small>{{ conversacion.tema }} · {{ conversacion.codigo }}</small></span>
+              <span class="ultimo">{{ conversacion.ultimo_mensaje }}</span>
+              <span class="hora">{{ conversacion.actualizada }}<small>{{ conversacion.total_mensajes }} mensajes</small></span>
+            </a>
+          {% else %}
+            <p class="vacio">No hay conversaciones todavía. Pide un asesor desde el chat en horario administrativo.</p>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="bloque">
+        <div class="tituloBloque"><h2>Solicitudes por tema</h2></div>
+        {% set maximo = (porTema | map(attribute='total') | max) if porTema else 1 %}
+        <ul class="barras">
+          {% for fila in porTema %}
+            <li><span class="etiquetaBarra">{{ fila.tema }}</span><span class="pista"><span class="relleno" style="width: {{ (fila.total / maximo * 100)|round }}%"></span></span><b>{{ fila.total }}</b></li>
+          {% else %}
+            <li class="vacio">Sin solicitudes.</li>
+          {% endfor %}
+        </ul>
+        <p class="nota motor">Base de datos: {{ motor }} · <span data-kpi="mensajesHoy">{{ resumen.mensajesHoy }}</span> mensajes hoy</p>
+      </section>
     </div>
-    {% else %}
-      <p class="vacio">Todavía no hay solicitudes. Radica una desde el chat y aparecerá aquí.</p>
-    {% endif %}
+
+    <section class="bloque">
+      <div class="tituloBloque"><h2>Solicitudes radicadas</h2><span class="nota">Urgentes y abiertas primero</span></div>
+      {% if solicitudes %}
+      <div class="tabla">
+        <table>
+          <thead><tr><th>Radicado</th><th>Prioridad</th><th>Estudiante</th><th>Tema</th><th>Mensaje</th><th>Fecha</th><th>Estado</th></tr></thead>
+          <tbody>
+          {% for solicitud in solicitudes %}
+            <tr class="{{ 'resuelta' if solicitud.estado == 'Resuelta' }}">
+              <td class="code">{{ solicitud.radicado }}</td>
+              <td><span class="pill {{ 'alta' if solicitud.urgente else 'normal' }}">{{ 'Alta' if solicitud.urgente else 'Normal' }}</span></td>
+              <td><b>{{ solicitud.nombre or 'Sin nombre' }}</b><br><small>{{ solicitud.correo }}{% if solicitud.documento %} · {{ solicitud.documento }}{% endif %}</small></td>
+              <td>{{ solicitud.tema }}</td>
+              <td class="msgcol">{{ solicitud.mensaje }}</td>
+              <td class="code">{{ solicitud.creada_en|fechaCorta }}</td>
+              <td>
+                <select class="selectorEstado" data-id="{{ solicitud.id }}" aria-label="Estado de {{ solicitud.radicado }}">
+                  {% for estado in estados %}<option {{ 'selected' if estado == solicitud.estado }}>{{ estado }}</option>{% endfor %}
+                </select>
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <p class="vacio">Todavía no hay solicitudes. Radica una desde el chat y aparecerá aquí.</p>
+      {% endif %}
+    </section>
   </main>
+
+  <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
 </body>
 </html>

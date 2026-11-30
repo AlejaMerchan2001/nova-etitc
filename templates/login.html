@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ingreso · Panel Nova</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/nova.svg') }}">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body class="pantallaLogin">
+  <main class="tarjetaLogin">
+    <img src="{{ url_for('static', filename='img/nova.svg') }}" alt="" class="logoLogin">
+    <div class="eyebrow">Panel de atención · ETITC</div>
+    <h1>Ingreso de asesores</h1>
+    <p class="lead">Desde aquí se atienden los chats en vivo y las solicitudes radicadas en Nova.</p>
+    <form method="post" class="formLogin">
+      <label for="usuario">Usuario</label>
+      <input id="usuario" name="usuario" autocomplete="username" required autofocus>
+      <label for="clave">Contraseña</label>
+      <input id="clave" name="clave" type="password" autocomplete="current-password" required>
+      {% if error %}<p class="err" role="alert">{{ error }}</p>{% endif %}
+      <button type="submit">Entrar</button>
+    </form>
+    <a href="/" class="volver">← Volver al chat</a>
+  </main>
+</body>
+</html>

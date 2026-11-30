@@ -30,7 +30,7 @@
           </select>
           <span id="clockStatus" class="status">Consultando…</span>
         </div>
-        <small>Cambia la opción y pide "Hablar con un asesor" para ver las dos ramas de la condición. Las solicitudes quedan en <a href="/admin">/admin</a>.</small>
+        <small>Cambia la opción y pide "Hablar con un asesor" para ver las dos ramas de la condición. En horario, el chat llega al <a href="/admin" target="_blank" rel="noopener">panel de asesores</a>, donde se responde en vivo.</small>
       </div>
     </section>
 
@@ -63,6 +63,7 @@
         <button class="home" id="homeBtn" type="button">Menú</button>
       </div>
       <button class="sos" id="sosBtn" type="button"><i>!</i>¿Tienes una urgencia? Toca aquí</button>
+      <div class="bandaAsesor" id="bandaAsesor" hidden><span id="textoBanda">Chat con asesor</span><button type="button" id="salirAsesor">Salir del chat</button></div>
       <div class="log" id="log" aria-live="polite"></div>
       <form class="input" id="inputForm">
         <input id="q" type="text" placeholder="Escribe tu pregunta…" autocomplete="off" aria-label="Mensaje">

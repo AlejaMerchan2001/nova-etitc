@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ conversacion.estudiante }} · Panel Nova</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/nova.svg') }}">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body class="panel" data-codigo="{{ conversacion.codigo }}">
+  {% include "_barra.html" %}
+
+  <main class="contenido">
+    <a href="{{ url_for('verPanel') }}" class="volver">← Volver al dashboard</a>
+    <div class="vistaChat">
+      <section class="chatAsesor">
+        <div class="cabezaChat">
+          <div>
+            <h1 class="tituloChat">{{ conversacion.estudiante }}</h1>
+            <p class="nota">{{ conversacion.tema }} · <span class="code">{{ conversacion.codigo }}</span></p>
+          </div>
+          <span class="estado {{ conversacion.estado|claseEstado }}" id="estadoChat">{{ conversacion.estado }}</span>
+        </div>
+        <div class="log" id="logAsesor" aria-live="polite"></div>
+        <div class="rapidas" id="rapidas">
+          <button type="button">Hola, soy tu asesor de Atención al Ciudadano. ¿En qué te ayudo?</button>
+          <button type="button">¿Me confirmas tu número de documento, por favor?</button>
+          <button type="button">Ya revisé tu caso en el sistema; te explico los pasos.</button>
+          <button type="button">¿Hay algo más en lo que te pueda ayudar?</button>
+        </div>
+        <form class="input" id="formAsesor">
+          <input id="textoAsesor" placeholder="Escribe la respuesta al estudiante…" autocomplete="off" aria-label="Respuesta">
+          <button type="submit">Enviar</button>
+        </form>
+        <p class="err" id="errorAsesor" role="alert"></p>
+      </section>
+
+      <aside class="fichaEstudiante">
+        <h2>Estudiante</h2>
+        <dl>
+          <dt>Nombre</dt><dd>{{ conversacion.estudiante }}</dd>
+          <dt>Correo</dt><dd>{{ conversacion.correo }}</dd>
+          <dt>Inicio del chat</dt><dd>{{ conversacion.creada_en|fechaCorta }}</dd>
+          <dt>Asesor</dt><dd>{{ conversacion.asesor or 'Sin asignar' }}</dd>
+        </dl>
+        <h3>Solicitudes del estudiante</h3>
+        {% for solicitud in solicitudes %}
+          <p class="item"><span class="code">{{ solicitud.radicado }}</span><br>{{ solicitud.tema }} · {{ solicitud.estado }}</p>
+        {% else %}
+          <p class="nota">Ninguna.</p>
+        {% endfor %}
+        <h3>Otros chats</h3>
+        {% for otra in historial %}
+          <p class="item"><a href="{{ url_for('verConversacion', codigo=otra.codigo) }}" class="code">{{ otra.codigo }}</a><br>{{ otra.tema }} · {{ otra.estado }}</p>
+        {% else %}
+          <p class="nota">Este es su primer chat.</p>
+        {% endfor %}
+        <button type="button" class="botonCerrar" id="cerrarChat" {{ 'disabled' if conversacion.estado == 'Cerrada' }}>Cerrar conversación</button>
+      </aside>
+    </div>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/asesor.js') }}"></script>
+</body>
+</html>
