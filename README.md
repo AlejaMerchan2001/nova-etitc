@@ -1,42 +1,56 @@
 # Nova: asistente virtual de la ETITC
 
-Chatbot con respuestas predefinidas, disponible 24/7, con botón de urgencias y paso a asesor humano solo en horario hábil (lunes a viernes, 8:00 a.m. a 5:00 p.m., hora Colombia).
+Chatbot con respuestas predefinidas, disponible 24/7, con botón de urgencias, chat en vivo con un asesor en horario administrativo (lunes a viernes, 8:00 a.m. a 5:00 p.m., hora Colombia) y un panel de administración para los asesores.
 
 ## Tecnologías
-- **Python + Flask**: servidor, respuestas, condición de horario y base de datos SQLite.
-- **HTML**: estructura de la página (`templates/`).
-- **CSS**: diseño del chat (`static/css/style.css`).
-- **JavaScript**: interacción del chat en el navegador (`static/js/chat.js`).
+- **Python + Flask**: servidor, API REST, condición de horario y sesiones del panel.
+- **PostgreSQL** (en Render) o **SQLite** (en local, sin instalar nada): estudiantes, solicitudes, conversaciones y mensajes.
+- **HTML + Jinja**: páginas del chat y del panel (`templates/`).
+- **CSS**: diseño (`static/css/`).
+- **JavaScript**: interacción del chat y del panel con `fetch` (`static/js/`).
 
-## Cómo ejecutarlo
+## Cómo ejecutarlo en local
 ```bash
 pip install -r requirements.txt
 python app.py
 ```
-Abre http://127.0.0.1:5000 para el chat y http://127.0.0.1:5000/admin para ver las solicitudes.
+- Chat: http://127.0.0.1:5000
+- Panel de asesores: http://127.0.0.1:5000/admin
 
-## Estructura
+Sin la variable `DATABASE_URL` se usa el archivo `nova.db` (SQLite). Con `DATABASE_URL=postgresql://…` se usa PostgreSQL.
+
+## Credenciales del panel
+| Usuario | Contraseña |
+|---|---|
+| `admin` | `Nova2026*` |
+
+Están escritas en `app.py` (`USUARIO_ADMIN` y `CLAVE_ADMIN`) porque es un prototipo académico. En un sistema real irían cifradas en la base de datos.
+
+## Base de datos
+El DDL está en `schema.sql`. La aplicación lo ejecuta cada vez que arranca (`crearEsquema()` en `baseDatos.py`). Como usa `CREATE TABLE IF NOT EXISTS`, crea las tablas la primera vez y después no cambia nada. La primera vez también carga unos casos de demostración para que el panel no esté vacío.
+
 ```
-nova-etitc/
-├── app.py               # Servidor Flask y lógica del bot
-├── respuestas.json      # Árbol de preguntas y respuestas (editable)
-├── requirements.txt
-├── render.yaml          # Configuración para publicar en Render
-├── solicitudes.db       # Se crea solo al ejecutar
-├── templates/
-│   ├── index.html       # Página del chat
-│   └── admin.html       # Panel de solicitudes
-└── static/
-    ├── css/style.css
-    ├── js/chat.js
-    └── img/nova.svg     # Ícono de Nova
+estudiantes ──┬──< solicitudes          (radicados del formulario y urgencias)
+              └──< conversaciones >── asesores
+                        └──< mensajes   (estudiante, asesor o sistema)
 ```
+
+| Tabla | Qué guarda |
+|---|---|
+| `estudiantes` | Nombre, correo (único) y documento. Un mismo correo agrupa todos sus casos. |
+| `solicitudes` | Radicado, tema, mensaje, prioridad y estado (Pendiente, En proceso, Resuelta). |
+| `asesores` | Usuario y nombre del asesor que atiende. |
+| `conversaciones` | Chat en vivo: estudiante, asesor, tema y estado (En espera, En atención, Cerrada). |
+| `mensajes` | Cada mensaje de una conversación, con su autor y hora. |
 
 ## Cómo funciona
-1. El estudiante elige un tema del menú o escribe su pregunta; Python busca palabras clave.
-2. Las respuestas se despliegan por niveles hasta la información concreta.
-3. El botón rojo de urgencias funciona en cualquier momento: emergencia de salud o seguridad, crisis emocional, conflicto con un profesor (registro de 3 preguntas con radicado) y violencia o acoso.
-4. Si pide asesor: Python revisa la hora de Bogotá. En horario, lo pone en fila; fuera de horario, le muestra un formulario y le entrega un radicado.
+1. El estudiante elige un tema del menú o escribe su pregunta; Python busca palabras clave en `respuestas.json`.
+2. El botón rojo de urgencias funciona en cualquier momento.
+3. Si pide asesor, Python revisa la hora de Bogotá:
+   - **En horario**: pide nombre, correo y tema, crea una conversación y la pone en fila. El chat del estudiante consulta cada 3 segundos si hay respuestas.
+   - **Fuera de horario**: muestra el formulario y entrega un radicado.
+4. En el panel, el asesor ve la fila, abre la conversación, responde (también con respuestas rápidas) y la cierra. El estudiante ve todo en vivo.
+5. En el dashboard se cambian los estados de las solicitudes y se ven los indicadores, que se actualizan cada 10 segundos.
 
 ## Endpoints (API)
 | Método | Ruta | Qué hace |
@@ -45,12 +59,41 @@ nova-etitc/
 | POST | `/api/mensaje` | Busca palabras clave en el texto escrito |
 | GET | `/api/horario?simular=enHorario\|fueraHorario` | Dice si hay asesores disponibles |
 | POST | `/api/solicitud` | Valida y guarda una solicitud, devuelve el radicado |
-| GET | `/admin` | Lista de solicitudes (urgentes primero) |
+| POST | `/api/conversacion` | Abre un chat con asesor (solo en horario) |
+| GET | `/api/conversacion/<codigo>?desde=<id>` | Estado del chat y mensajes nuevos |
+| POST | `/api/conversacion/<codigo>/mensajes` | El estudiante envía un mensaje |
+| GET/POST | `/admin/login` | Ingreso al panel |
+| GET | `/admin` | Dashboard |
+| GET | `/admin/conversacion/<codigo>` | Vista del asesor para un chat |
+| POST | `/api/admin/conversacion/<codigo>/mensajes` | El asesor responde |
+| POST | `/api/admin/conversacion/<codigo>/cerrar` | El asesor cierra el chat |
+| POST | `/api/admin/solicitud/<id>/estado` | Cambia el estado de una solicitud |
 
-## Personalizar
-- Preguntas y respuestas: edita `respuestas.json`.
-- Horario y contacto de Bienestar: variables al inicio de `app.py`.
-- La información de admisiones, matrícula, certificados, calendario y Bienestar se tomó de la página oficial de la ETITC; las fechas deben actualizarse cada semestre.
+Las rutas `/admin` y `/api/admin/…` exigen haber iniciado sesión.
 
-## Publicación
-El proyecto se publica en Render como servicio web con `render.yaml`: instala `requirements.txt` y arranca con `gunicorn app:app`. En el plan gratuito la base de datos SQLite se reinicia en cada despliegue.
+## Estructura
+```
+nova-etitc/
+├── app.py               # Servidor Flask: rutas del chat y del panel
+├── baseDatos.py         # Conexión a PostgreSQL o SQLite y ejecución del DDL
+├── schema.sql           # DDL: tablas, relaciones e índices
+├── respuestas.json      # Árbol de preguntas y respuestas (editable)
+├── requirements.txt
+├── render.yaml          # Servicio web + base de datos PostgreSQL en Render
+├── templates/
+│   ├── index.html       # Chat del estudiante
+│   ├── login.html       # Ingreso al panel
+│   ├── admin.html       # Dashboard
+│   ├── conversacion.html# Chat del asesor
+│   └── _barra.html      # Barra superior del panel
+└── static/
+    ├── css/style.css    # Chat
+    ├── css/admin.css    # Panel
+    ├── js/chat.js       # Chat del estudiante
+    ├── js/admin.js      # Dashboard
+    ├── js/asesor.js     # Chat del asesor
+    └── img/nova.svg     # Ícono de Nova
+```
+
+## Publicación en Render
+`render.yaml` describe el servicio web y una base de datos PostgreSQL gratuita (`nova-db`). Render pasa la conexión en `DATABASE_URL` y, al arrancar, la aplicación crea las tablas sola. La base de datos gratuita de Render vence a los 30 días; después hay que crear otra o pasar a un plan pago.
