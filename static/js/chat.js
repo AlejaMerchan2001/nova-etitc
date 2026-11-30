@@ -1,5 +1,4 @@
 const registro = document.getElementById("log");
-const selectorHora = document.getElementById("clock");
 const campoMensaje = document.getElementById("q");
 
 const PATRON_CORREO = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -36,10 +35,6 @@ async function llamarApi(url, opciones = {}) {
   const datos = await respuesta.json();
   if (!respuesta.ok) throw new Error(datos.error || "Error de conexión con el servidor.");
   return datos;
-}
-
-function parametroSimulacion() {
-  return selectorHora.value ? `?simular=${selectorHora.value}` : "";
 }
 
 function agregarBurbuja(html, autor = "bot", clase = "") {
@@ -129,7 +124,7 @@ async function pedirAsesor() {
   await mostrarEscribiendo();
   let horario;
   try {
-    horario = await llamarApi(`/api/horario${parametroSimulacion()}`);
+    horario = await llamarApi("/api/horario");
   } catch (error) {
     agregarBurbuja(escaparHtml(error.message), "bot", "alerta");
     return;
@@ -206,7 +201,6 @@ function mostrarFormularioAsesor() {
   formulario.addEventListener("submit", async (evento) => {
     evento.preventDefault();
     const datos = Object.fromEntries(new FormData(formulario));
-    datos.simular = selectorHora.value;
     const botonEnviar = formulario.querySelector("button");
     const mensajeError = formulario.querySelector(".err");
     botonEnviar.disabled = true;
@@ -343,18 +337,6 @@ async function responderConflicto(texto) {
   }
 }
 
-async function actualizarEstadoHorario() {
-  const estado = document.getElementById("clockStatus");
-  try {
-    const horario = await llamarApi(`/api/horario${parametroSimulacion()}`);
-    estado.textContent = horario.disponible ? "Asesores disponibles" : "Fuera de horario";
-    estado.className = "status " + (horario.disponible ? "on" : "off");
-  } catch {
-    estado.textContent = "Sin conexión";
-    estado.className = "status off";
-  }
-}
-
 document.getElementById("inputForm").addEventListener("submit", async (evento) => {
   evento.preventDefault();
   const texto = campoMensaje.value.trim();
@@ -397,8 +379,4 @@ document.getElementById("salirAsesor").addEventListener("click", () => {
   mostrarOpciones([["Volver al menú", "inicio"]]);
 });
 
-selectorHora.addEventListener("change", actualizarEstadoHorario);
-setInterval(actualizarEstadoHorario, 60000);
-
-actualizarEstadoHorario();
 irA("inicio");
