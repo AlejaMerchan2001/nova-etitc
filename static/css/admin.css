@@ -1,0 +1,100 @@
+/* Panel de administración de Nova: usa los colores definidos en style.css */
+
+body.panel { padding: 0; }
+.contenido { max-width: 1240px; margin: 0 auto; padding: 28px 16px 56px; }
+.contenido h1 { margin-top: .15em; }
+
+.barra { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 20px; background: var(--brand); color: var(--brand-ink); }
+.barra a { color: inherit; font-weight: 700; text-decoration: none; }
+.marca { display: flex; align-items: center; gap: 10px; }
+.marca img { width: 36px; height: 36px; border-radius: 50%; background: var(--avatar-bg); }
+.marca span { font-family: var(--display); font-size: 18px; line-height: 1.1; display: flex; flex-direction: column; }
+.marca small { font-family: var(--body); font-size: 12px; font-weight: 400; opacity: .85; }
+.barra nav { display: flex; align-items: center; gap: 16px; font-size: 14px; }
+.usuario { font-family: var(--mono); font-size: 12px; padding: 3px 9px; border-radius: 99px; background: rgba(255, 255, 255, .16); }
+.salir { border: 1px solid currentColor; border-radius: 8px; padding: 4px 10px; }
+@media (max-width: 560px) { .barra nav a[target] { display: none; } }
+
+.kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 24px; }
+@media (max-width: 1000px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; }
+.kpi .valor { font-family: var(--display); font-weight: 800; font-size: 34px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.kpi .nombre { font-size: 13px; color: var(--muted); }
+.kpi.destacado { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+.kpi.destacado .nombre { color: inherit; opacity: .85; }
+.kpi.alerta .valor { color: var(--alert); }
+
+.rejilla { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; }
+@media (max-width: 900px) { .rejilla { grid-template-columns: 1fr; } }
+.bloque { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; margin-bottom: 16px; min-width: 0; }
+.rejilla .bloque { margin-bottom: 0; }
+.tituloBloque { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.tituloBloque h2, .fichaEstudiante h2 { font-family: var(--display); font-size: 20px; margin: 0; }
+.nota { color: var(--muted); font-size: 13px; margin: 0; }
+
+.listaChats { display: flex; flex-direction: column; }
+.chatFila { display: grid; grid-template-columns: 110px minmax(0, 1.1fr) minmax(0, 1.4fr) 92px; gap: 12px; align-items: center; padding: 11px 8px; border-top: 1px solid var(--line); color: inherit; font-weight: 400; text-decoration: none; border-radius: 8px; }
+.chatFila:first-child { border-top: 0; }
+.chatFila:hover { background: var(--bot); }
+.quien { display: flex; flex-direction: column; min-width: 0; }
+.quien small, .hora small { color: var(--muted); font-size: 12px; }
+.ultimo { color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hora { font-family: var(--mono); font-size: 12px; text-align: right; display: flex; flex-direction: column; }
+@media (max-width: 640px) { .chatFila { grid-template-columns: 1fr auto; } .ultimo { grid-column: 1 / -1; } .chatFila .estado { justify-self: start; } }
+
+.estado { justify-self: start; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 99px; white-space: nowrap; }
+.estado.espera { background: #fbefd6; color: #8a5a00; }
+.estado.atencion { background: var(--brand-soft); color: var(--brand); }
+.estado.cerrada { background: var(--bot); color: var(--muted); }
+@media (prefers-color-scheme: dark) { .estado.espera { background: #3a2e14; color: #f0c46a; } }
+
+.barras { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.barras li { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; font-size: 14px; }
+.etiquetaBarra { grid-column: 1 / -1; }
+.pista { height: 10px; background: var(--bot); border-radius: 99px; overflow: hidden; }
+.relleno { display: block; height: 100%; background: var(--brand); border-radius: 99px; }
+.motor { border-top: 1px solid var(--line); padding-top: 12px; }
+
+.tabla select { font: inherit; font-size: 13px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.tabla small { color: var(--muted); }
+tr.resuelta td { opacity: .6; }
+
+.volver { display: inline-block; margin: 0 0 14px; font-size: 14px; }
+
+.vistaChat { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+@media (max-width: 860px) { .vistaChat { grid-template-columns: 1fr; } }
+.chatAsesor { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; display: flex; flex-direction: column; height: min(680px, calc(100vh - 140px)); min-height: 460px; overflow: hidden; }
+.cabezaChat { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.tituloChat { font-size: 22px; margin: 0 0 2px; }
+.chatAsesor .msg.estudiante { background: var(--bot); align-self: flex-start; border-bottom-left-radius: 4px; }
+.chatAsesor .msg.asesor { background: var(--brand); color: var(--brand-ink); align-self: flex-end; border-bottom-right-radius: 4px; }
+.msg.sistema { align-self: center; background: transparent; color: var(--muted); font-size: 13px; text-align: center; padding: 2px 8px; }
+.msg time { display: block; font-family: var(--mono); font-size: 11px; opacity: .7; margin-top: 4px; }
+.rapidas { display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px 0; border-top: 1px solid var(--line); }
+.rapidas button { flex: none; font: inherit; font-size: 12.5px; border: 1px solid var(--brand); color: var(--brand); background: transparent; border-radius: 99px; padding: 5px 11px; cursor: pointer; max-width: 300px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rapidas button:hover { background: var(--brand-soft); }
+.chatAsesor .input { border-top: 0; }
+.chatAsesor .err { padding: 0 16px 8px; margin: 0; }
+.chatAsesor.cerrada .rapidas, .chatAsesor.cerrada .input { display: none; }
+
+.fichaEstudiante { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+.fichaEstudiante h3 { font-family: var(--display); font-size: 15px; margin: 18px 0 6px; }
+.fichaEstudiante dl { margin: 10px 0 0; display: grid; gap: 2px; }
+.fichaEstudiante dt { font-size: 12px; color: var(--muted); margin-top: 8px; }
+.fichaEstudiante dd { margin: 0; overflow-wrap: anywhere; }
+.fichaEstudiante .item { font-size: 13px; margin: 0 0 8px; }
+.botonCerrar { margin-top: 18px; width: 100%; font: inherit; font-weight: 700; border: 1px solid var(--alert); color: var(--alert); background: transparent; border-radius: 10px; padding: 9px; cursor: pointer; }
+.botonCerrar:hover { background: var(--alert-soft); }
+.botonCerrar:disabled { opacity: .45; cursor: default; background: transparent; }
+
+.pantallaLogin { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; }
+.tarjetaLogin { width: min(420px, 100%); background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 32px 28px; box-shadow: 0 18px 40px -24px rgba(20, 40, 20, .45); }
+.logoLogin { width: 64px; height: 64px; border-radius: 50%; background: var(--avatar-bg); box-shadow: 0 0 0 1px var(--line); margin-bottom: 14px; }
+.tarjetaLogin .lead { margin-bottom: 20px; }
+.formLogin { display: grid; gap: 8px; }
+.formLogin label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.formLogin input { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.formLogin button { margin-top: 8px; font: inherit; font-weight: 700; background: var(--brand); color: var(--brand-ink); border: 0; border-radius: 10px; padding: 11px; cursor: pointer; }
+.formLogin .err { margin: 0; font-size: 13px; }
+.tarjetaLogin .volver { margin: 18px 0 0; }
