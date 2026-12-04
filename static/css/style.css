@@ -113,6 +113,8 @@ th { font-family: var(--mono); font-size: 11px; text-transform: uppercase; lette
 .log .msg.sistema { align-self: center; max-width: 100%; background: transparent; color: var(--muted); font-size: 13px; text-align: center; padding: 2px 8px; }
 .bandaAsesor { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--brand-soft); color: var(--brand); font-size: 13px; font-weight: 700; padding: 7px 16px; border-bottom: 1px solid var(--line); }
 .bandaAsesor button { font: inherit; font-size: 12px; border: 1px solid currentColor; color: inherit; background: transparent; border-radius: 8px; padding: 3px 8px; cursor: pointer; }
+.bandaAsesor[hidden] { display: none; }
+.info { display: none; } .wrap { grid-template-columns: minmax(0, 440px); justify-content: center; }
 
 @keyframes pop { from { transform: translateY(4px); opacity: .4; } to { transform: none; opacity: 1; } }
 @keyframes blink { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
